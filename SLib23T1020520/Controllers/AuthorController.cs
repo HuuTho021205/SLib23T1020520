@@ -46,7 +46,20 @@ namespace SLib23T1020520.WebApp.Controllers
 
         public async Task<IActionResult> SaveData(Author data)
         {
+            try
+            {
             //TODO: phải kiểm tra dữ liệu đầu vào
+            if (string.IsNullOrWhiteSpace(data.AuthorName))
+                ModelState.AddModelError(nameof(data.AuthorName), "Tên tác giả không được để trống");
+
+            if (data.BirthDate.HasValue)
+                if (data.BirthDate.Value > DateTime.Today)
+                    ModelState.AddModelError(nameof(data.BirthDate), "Phải sinh trước hôm nay");
+            // dựa vào giá trị của thuộc tính ModelState.IsValid để kiểm tra tính hợp lệ
+            if (!ModelState.IsValid)
+            {
+                return View("Edit", data);
+            }    
             if (data.AuthorId == 0)
             {
                 await _authorService.AddAsync(data);
@@ -56,6 +69,12 @@ namespace SLib23T1020520.WebApp.Controllers
                 await _authorService.UpdateAsync(data);
             }
             return RedirectToAction("Index");
+            }
+            catch (Exception ex) {
+                ModelState.AddModelError("Error", ex.Message);
+                return View("Edit", data);
+            }
+
         }
 
         // giao diện để hỏi xác nhận xóa một tác giả
