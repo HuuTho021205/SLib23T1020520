@@ -1,12 +1,13 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SLib23T1020520.BusinessLayer;
 using SLib23T1020520.Models.Constants;
 using SLib23T1020520.Models.DTOS;
 using SLib23T1020520.Models.Entities;
+using System.ComponentModel.DataAnnotations;
 
 namespace SLib23T1020520.WebApp.Controllers;
-
+[Authorize]
 public class BookController(
     BookService _bookService,
     CategoryService _categoryService,

@@ -1,4 +1,5 @@
-﻿using SLib23T1020520.BusinessLayer;
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using SLib23T1020520.BusinessLayer;
 using SLib23T1020520.DataLayer.Interfaces;
 using SLib23T1020520.DataLayer.SQLServer;
 using System.Globalization;
@@ -35,6 +36,27 @@ builder.Services.AddScoped<MemberService>();
 builder.Services.AddScoped<BookService>();
 builder.Services.AddScoped<EmployeeService>();
 
+// 4. CẤU HÌNH AUTHENTICATION (Sử dụng Cookie cho ASP.NET Core MVC)
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "SLib23T1020520.Auth"; // Tên cookie lưu trên trình duyệt
+        options.LoginPath = "/Account/Login";             // Đường dẫn trang đăng nhập khi chưa xác thực
+        options.AccessDeniedPath = "/Account/AccessDenied"; // Đường dẫn khi không đủ quyền truy cập
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(60); // Thời gian sống của phiên đăng nhập
+        options.SlidingExpiration = true;                 // Tự động gia hạn thời gian nếu người dùng còn thao tác
+    });
+
+// 5. CẤU HÌNH AUTHORIZATION (Phân quyền theo Policy/Role nếu cần)
+builder.Services.AddAuthorization(options =>
+{
+    // Ví dụ: Định nghĩa policy chỉ dành cho Quản trị viên (nếu có phân vai trò)
+    options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
+});
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
@@ -53,6 +75,8 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+// Authentication phải trước Authorization
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(
