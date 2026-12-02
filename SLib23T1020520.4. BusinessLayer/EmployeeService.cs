@@ -9,9 +9,8 @@ using SLib23T1020520.Models.Entities;
 namespace SLib23T1020520.BusinessLayer;
 
 /// <summary>
-/// Cung cấp các chức năng nghiệp vụ cho quản lý nhân viên (<see cref="Employee"/> / <see cref="EmployeeDTO"/>):
-/// tìm kiếm lọc phân trang, bổ sung (mật khẩu mặc định null), cập nhật hồ sơ,
-/// cập nhật tình trạng làm việc, cấp/đặt lại mật khẩu (hash SHA-256) và xóa nhân viên.
+/// Cung cấp các chức năng nghiệp vụ cho quản lý nhân viên (<see cref="Employee"/> / <see cref="EmployeeDTO"/>)
+/// và xác thực đăng nhập hệ thống.
 /// </summary>
 public class EmployeeService
 {
@@ -20,6 +19,7 @@ public class EmployeeService
     private const int EmailMaxLength = 50;
     private const int PhoneMaxLength = 50;
     private const int AddressMaxLength = 255;
+    private const int RolesMaxLength = 255;
     private const int PasswordMinLength = 6;
     private const int PasswordMaxLength = 50;
 
@@ -29,6 +29,52 @@ public class EmployeeService
     {
         ArgumentNullException.ThrowIfNull(repository);
         _repository = repository;
+    }
+
+    /// <summary>
+    /// Kiểm tra thông tin đăng nhập (Email + mật khẩu văn bản thô) của nhân viên.
+    /// Trả về <see cref="EmployeeDTO"/> (kèm danh sách quyền) nếu hợp lệ; ngược lại trả về <c>null</c>.
+    /// </summary>
+    public async Task<EmployeeDTO?> AuthenticateAsync(string email, string plainPassword)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(plainPassword))
+            return null;
+
+        string normalizedEmail = email.Trim();
+        var employee = await _repository.GetByEmailAsync(normalizedEmail);
+
+        if (employee == null)
+            return null;
+
+        // Nhân viên đã nghỉ việc không được phép đăng nhập
+        if (!employee.IsWorking)
+            return null;
+
+        // Nhân viên chưa được thiết lập mật khẩu
+        if (string.IsNullOrWhiteSpace(employee.Password))
+            return null;
+
+        // Đối chiếu mật khẩu đã mã hóa SHA-256 Base64
+        string inputHash = HashPassword(plainPassword);
+        if (!string.Equals(employee.Password, inputHash, StringComparison.Ordinal))
+            return null;
+
+        var roles = ParseRoles(employee.Roles);
+
+        return new EmployeeDTO
+        {
+            EmployeeId = employee.EmployeeId,
+            FirstName = employee.FirstName,
+            LastName = employee.LastName,
+            DateOfBirth = employee.DateOfBirth,
+            Email = employee.Email,
+            Phone = employee.Phone,
+            Address = employee.Address,
+            Roles = employee.Roles,
+            SelectedRoles = roles,
+            HasPassword = true,
+            IsWorking = employee.IsWorking
+        };
     }
 
     public async Task<(IEnumerable<EmployeeDTO> Items, int RowCount)> ListAsync(
@@ -72,6 +118,7 @@ public class EmployeeService
             Phone = data.Phone,
             Address = data.Address,
             Password = null,
+            Roles = data.Roles,
             IsWorking = true
         };
 
@@ -79,7 +126,7 @@ public class EmployeeService
     }
 
     /// <summary>
-    /// Cập nhật thông tin hồ sơ của nhân viên (không thay đổi mật khẩu và tình trạng làm việc).
+    /// Cập nhật thông tin hồ sơ và phân quyền của nhân viên (không thay đổi mật khẩu và tình trạng làm việc).
     /// </summary>
     public async Task<bool> UpdateAsync(EmployeeDTO data)
     {
@@ -97,7 +144,8 @@ public class EmployeeService
             DateOfBirth = data.DateOfBirth,
             Email = data.Email,
             Phone = data.Phone,
-            Address = data.Address
+            Address = data.Address,
+            Roles = data.Roles
         };
 
         return await _repository.UpdateAsync(entity);
@@ -194,6 +242,14 @@ public class EmployeeService
         data.Email = (data.Email ?? string.Empty).Trim();
         data.Phone = string.IsNullOrWhiteSpace(data.Phone) ? null : data.Phone.Trim();
         data.Address = string.IsNullOrWhiteSpace(data.Address) ? null : data.Address.Trim();
+
+        data.SelectedRoles = (data.SelectedRoles ?? new List<string>())
+            .Where(r => !string.IsNullOrWhiteSpace(r))
+            .Select(r => r.Trim().ToLowerInvariant())
+            .Distinct()
+            .ToList();
+
+        data.Roles = string.Join(",", data.SelectedRoles);
     }
 
     private async Task ValidateProfileDataAsync(EmployeeDTO data)
@@ -230,6 +286,23 @@ public class EmployeeService
 
         if (data.Address != null && data.Address.Length > AddressMaxLength)
             throw new ValidationException($"Địa chỉ không được vượt quá {AddressMaxLength} ký tự.");
+
+        if (data.SelectedRoles.Count == 0)
+            throw new ValidationException("Vui lòng chọn ít nhất một quyền truy cập cho nhân viên.");
+
+        if (data.Roles.Length > RolesMaxLength)
+            throw new ValidationException($"Danh sách quyền không được vượt quá {RolesMaxLength} ký tự.");
+    }
+
+    private static List<string> ParseRoles(string? roles)
+    {
+        if (string.IsNullOrWhiteSpace(roles))
+            return new List<string>();
+
+        return roles
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     /// <summary>

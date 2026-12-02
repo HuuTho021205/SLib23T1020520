@@ -1,4 +1,5 @@
 ﻿@using SLib23T1020520.Models.DTOS
+@using SLib23T1020520.WebApp
 @model EmployeeDTO
 
 @{
@@ -113,6 +114,37 @@
                     <input type="text" asp-for="Address" class="form-control" maxlength="255"
                            placeholder="Nhập địa chỉ liên hệ..." />
                 </div>
+            </div>
+
+            <!-- Phân quyền hệ thống -->
+            <div class="mb-3">
+                <label class="form-label">
+                    Quyền truy cập hệ thống <span class="text-danger">*</span>
+                </label>
+                <div class="border rounded p-3 bg-light">
+                    <div class="form-check form-check-inline me-4">
+                        <input class="form-check-input" type="checkbox"
+                               name="SelectedRoles"
+                               value="@WebUserRoles.Employee"
+                               id="role_employee"
+                               checked="@(Model.SelectedRoles.Contains(WebUserRoles.Employee))" />
+                        <label class="form-check-label" for="role_employee">
+                            Nhân viên thư viện
+                        </label>
+                    </div>
+
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox"
+                               name="SelectedRoles"
+                               value="@WebUserRoles.Administrator"
+                               id="role_admin"
+                               checked="@(Model.SelectedRoles.Contains(WebUserRoles.Administrator))" />
+                        <label class="form-check-label" for="role_admin">
+                            Quản trị hệ thống
+                        </label>
+                    </div>
+                </div>
+                <span asp-validation-for="SelectedRoles" class="small text-danger"></span>
             </div>
         </div>
 

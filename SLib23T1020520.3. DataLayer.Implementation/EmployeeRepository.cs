@@ -37,6 +37,7 @@ public class EmployeeRepository : IEmployeeRepository
                    Email,
                    Phone,
                    Address,
+                   Roles,
                    IsWorking,
                    CASE
                        WHEN Password IS NOT NULL AND LTRIM(RTRIM(Password)) <> N'' THEN 1
@@ -54,13 +55,20 @@ public class EmployeeRepository : IEmployeeRepository
             OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY;";
 
         using var connection = _db.GetConnection();
-        return await connection.QueryAsync<EmployeeDTO>(sql, new
+        var items = (await connection.QueryAsync<EmployeeDTO>(sql, new
         {
             keyword,
             isWorking,
             offset,
             pageSize
-        });
+        })).ToList();
+
+        foreach (var item in items)
+        {
+            item.SelectedRoles = ParseRoles(item.Roles);
+        }
+
+        return items;
     }
 
     public async Task<int> CountAsync(string searchValue = "", bool? isWorking = null)
@@ -96,6 +104,7 @@ public class EmployeeRepository : IEmployeeRepository
                    Email,
                    Phone,
                    Address,
+                   Roles,
                    IsWorking,
                    CASE
                        WHEN Password IS NOT NULL AND LTRIM(RTRIM(Password)) <> N'' THEN 1
@@ -105,7 +114,33 @@ public class EmployeeRepository : IEmployeeRepository
             WHERE EmployeeId = @id;";
 
         using var connection = _db.GetConnection();
-        return await connection.QueryFirstOrDefaultAsync<EmployeeDTO>(sql, new { id });
+        var item = await connection.QueryFirstOrDefaultAsync<EmployeeDTO>(sql, new { id });
+        if (item != null)
+        {
+            item.SelectedRoles = ParseRoles(item.Roles);
+        }
+
+        return item;
+    }
+
+    public async Task<Employee?> GetByEmailAsync(string email)
+    {
+        const string sql = @"
+            SELECT EmployeeId,
+                   FirstName,
+                   LastName,
+                   DateOfBirth,
+                   Email,
+                   Phone,
+                   Address,
+                   Password,
+                   Roles,
+                   IsWorking
+            FROM dbo.Employees
+            WHERE Email = @email;";
+
+        using var connection = _db.GetConnection();
+        return await connection.QueryFirstOrDefaultAsync<Employee>(sql, new { email });
     }
 
     public async Task<bool> ExistsEmailAsync(string email, int excludeEmployeeId = 0)
@@ -135,6 +170,7 @@ public class EmployeeRepository : IEmployeeRepository
                 Phone,
                 Address,
                 Password,
+                Roles,
                 IsWorking
             )
             VALUES
@@ -146,6 +182,7 @@ public class EmployeeRepository : IEmployeeRepository
                 @Phone,
                 @Address,
                 NULL,
+                @Roles,
                 @IsWorking
             );
 
@@ -165,7 +202,8 @@ public class EmployeeRepository : IEmployeeRepository
                 DateOfBirth = @DateOfBirth,
                 Email = @Email,
                 Phone = @Phone,
-                Address = @Address
+                Address = @Address,
+                Roles = @Roles
             WHERE EmployeeId = @EmployeeId;";
 
         using var connection = _db.GetConnection();
@@ -212,5 +250,16 @@ public class EmployeeRepository : IEmployeeRepository
 
         using var connection = _db.GetConnection();
         return await connection.ExecuteScalarAsync<bool>(sql, new { id });
+    }
+
+    private static List<string> ParseRoles(string? roles)
+    {
+        if (string.IsNullOrWhiteSpace(roles))
+            return new List<string>();
+
+        return roles
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 }

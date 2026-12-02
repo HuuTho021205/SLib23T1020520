@@ -1,5 +1,7 @@
 ﻿@{
     Layout = null;
+    string userName = ViewBag.UserName ?? string.Empty;
+    string returnUrl = ViewBag.ReturnUrl ?? string.Empty;
 }
 
 <!DOCTYPE html>
@@ -30,20 +32,34 @@
                             <p class="text-muted small mb-0">Đăng nhập hệ thống quản lý thư viện</p>
                         </div>
 
+                        <!-- Hiển thị thông báo lỗi đăng nhập -->
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div class="alert alert-danger py-2 small" role="alert">
+                                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                                {
+                                    <div><i class="bi bi-exclamation-circle-fill me-1"></i>@error.ErrorMessage</div>
+                                }
+                            </div>
+                        }
+
                         <!-- Form đăng nhập -->
                         <form action="~/Account/Login" method="post">
-                            <!-- Nhập Username -->
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+                            <!-- Nhập Username (Email) -->
                             <div class="mb-3">
-                                <label for="username" class="form-label fw-medium">Tên đăng nhập</label>
+                                <label for="username" class="form-label fw-medium">Email đăng nhập</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-white">
-                                        <i class="bi bi-person text-muted"></i>
+                                        <i class="bi bi-envelope text-muted"></i>
                                     </span>
                                     <input type="text"
                                            id="username"
                                            name="username"
+                                           value="@userName"
                                            class="form-control"
-                                           placeholder="Nhập email hoặc tên đăng nhập"
+                                           placeholder="Nhập email nhân viên"
                                            required
                                            autofocus />
                                 </div>

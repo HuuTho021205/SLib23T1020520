@@ -40,4 +40,10 @@ public class EmployeeDTO
     /// <c>false</c> là đã nghỉ việc (không được phép đăng nhập).
     /// </summary>
     public bool IsWorking { get; set; }
+
+    /// <summary>Chuỗi danh sách quyền lưu trong CSDL (phân cách bằng dấu phẩy).</summary>
+    public string Roles { get; set; } = string.Empty;
+
+    /// <summary>Danh sách mã quyền của nhân viên (ví dụ: <c>["admin", "employee"]</c>).</summary>
+    public List<string> SelectedRoles { get; set; } = new();
 }

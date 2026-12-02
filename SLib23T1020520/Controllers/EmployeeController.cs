@@ -5,7 +5,8 @@ using SLib23T1020520.Models.DTOS;
 using System.ComponentModel.DataAnnotations;
 
 namespace SLib23T1020520.WebApp.Controllers;
-[Authorize]
+
+[Authorize(Roles = WebUserRoles.Administrator)]
 public class EmployeeController(EmployeeService _employeeService) : Controller
 {
     private const int DefaultPageSize = 10;
@@ -57,7 +58,8 @@ public class EmployeeController(EmployeeService _employeeService) : Controller
         var model = new EmployeeDTO
         {
             EmployeeId = 0,
-            IsWorking = true
+            IsWorking = true,
+            SelectedRoles = new List<string> { WebUserRoles.Employee }
         };
         return View("Edit", model);
     }
@@ -79,6 +81,11 @@ public class EmployeeController(EmployeeService _employeeService) : Controller
     {
         try
         {
+            data.SelectedRoles = (data.SelectedRoles ?? new List<string>())
+                .Where(r => !string.IsNullOrWhiteSpace(r))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
             if (string.IsNullOrWhiteSpace(data.LastName))
                 ModelState.AddModelError(nameof(data.LastName), "Họ của nhân viên không được để trống.");
 
@@ -90,6 +97,9 @@ public class EmployeeController(EmployeeService _employeeService) : Controller
 
             if (data.DateOfBirth.HasValue && data.DateOfBirth.Value.Date > DateTime.Today)
                 ModelState.AddModelError(nameof(data.DateOfBirth), "Ngày sinh không được lớn hơn ngày hiện tại.");
+
+            if (data.SelectedRoles.Count == 0)
+                ModelState.AddModelError(nameof(data.SelectedRoles), "Vui lòng chọn ít nhất một quyền truy cập cho nhân viên.");
 
             if (!ModelState.IsValid)
             {

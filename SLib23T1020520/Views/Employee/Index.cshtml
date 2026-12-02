@@ -1,4 +1,5 @@
 ﻿@using SLib23T1020520.Models.DTOS
+@using SLib23T1020520.WebApp
 @model IEnumerable<EmployeeDTO>
 
 @{
@@ -71,6 +72,7 @@
                         <th class="text-center text-nowrap">Ngày sinh</th>
                         <th class="text-nowrap">Liên hệ</th>
                         <th>Địa chỉ</th>
+                        <th class="text-center text-nowrap">Quyền</th>
                         <th class="text-center text-nowrap">Mật khẩu</th>
                         <th class="text-center text-nowrap">Tình trạng</th>
                         <th class="text-center text-nowrap">Thao tác</th>
@@ -80,7 +82,7 @@
                     @if (!Model.Any())
                     {
                         <tr>
-                            <td colspan="8" class="text-center text-muted py-4">
+                            <td colspan="9" class="text-center text-muted py-4">
                                 Không tìm thấy nhân viên nào phù hợp.
                             </td>
                         </tr>
@@ -106,6 +108,16 @@
                                 </td>
                                 <td>
                                     <small>@item.Address</small>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    @if (item.SelectedRoles.Contains(WebUserRoles.Administrator))
+                                    {
+                                        <span class="badge text-bg-danger">Quản trị</span>
+                                    }
+                                    @if (item.SelectedRoles.Contains(WebUserRoles.Employee))
+                                    {
+                                        <span class="badge text-bg-primary">Nhân viên</span>
+                                    }
                                 </td>
                                 <td class="text-center text-nowrap">
                                     @if (item.HasPassword)

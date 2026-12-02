@@ -26,6 +26,13 @@ public interface IEmployeeRepository
     /// Lấy thông tin công khai của một nhân viên theo mã (không bao gồm mật khẩu).
     /// </summary>
     Task<EmployeeDTO?> GetAsync(int id);
+    
+    /// <summary>
+    /// Lấy đầy đủ bản ghi nhân viên theo địa chỉ email (bao gồm chuỗi mật khẩu đã mã hóa)
+    /// để phục vụ kiểm tra xác thực đăng nhập.
+    /// </summary>
+    Task<Employee?> GetByEmailAsync(string email);
+
 
     /// <summary>
     /// Kiểm tra địa chỉ email đã được sử dụng bởi nhân viên khác hay chưa.

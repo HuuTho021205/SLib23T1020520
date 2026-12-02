@@ -39,4 +39,9 @@ public class Employee
     /// <c>false</c> là đã nghỉ việc (không được phép đăng nhập).
     /// </summary>
     public bool IsWorking { get; set; }
+
+    /// <summary>
+    /// Danh sách quyền của nhân viên phân cách bằng dấu phẩy (ví dụ: <c>"admin,employee"</c>).
+    /// </summary>
+    public string Roles { get; set; } = string.Empty;
 }
